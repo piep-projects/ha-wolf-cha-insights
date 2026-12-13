@@ -45,6 +45,34 @@ Wolf CHA ──eBus── ISM7 (LAN-Schnittstelle) ── ism7mqtt ── MQTT �
    Textwerte (Anlagenkonfiguration, Programmwahl, Betriebsart, Status) holt das Add-on
    deshalb direkt über die HA-API. Das klappt nur, wenn das Add-on **auf demselben Home
    Assistant läuft wie ism7mqtt**, sonst zeigen diese Felder „–".
+
+   Die InfluxDB-Integration in der Installation, an der das Add-on entstand (Auszug aus der
+   `configuration.yaml`; die Verbindungsangaben `host`/`port`/`database` sind Beispiele und
+   an die eigene VictoriaMetrics anzupassen):
+
+   ```yaml
+   influxdb:
+     api_version: 1
+     host: victoriametrics.local   # anpassen
+     port: 8428                    # anpassen
+     database: home_assistant      # wird in VictoriaMetrics zum Label db
+     tags:
+       source: HA
+     measurement_attr: entity_id   # Measurement = Entitäts-ID → Reihe <entity_id>_value
+     default_measurement: state
+     tags_attributes:
+       - friendly_name
+       - unit_of_measurement
+     include:
+       domains:
+         - sensor
+         - binary_sensor
+         - number
+         - switch
+   ```
+
+   Entscheidend sind `measurement_attr: entity_id` und die vier Domains; weitere Domains,
+   `exclude`-Regeln und `ignore_attributes` stören das Add-on nicht.
 5. **Historie**: Die Einstellungs-Werte (`number.*`) melden sich selten. Für „seit"
    schaut das Add-on bis zu 365 Tage zurück; liegt die letzte Änderung weiter zurück oder
    vor Beginn der Daten, steht „seit" für den ältesten gefundenen Wert.
