@@ -1,0 +1,37 @@
+# Optional: Betriebsart Heizgerät 270050 als Zahl, damit sie in VictoriaMetrics landet.
+#
+# Die ism7mqtt-Entität 270050 hat einen Text-Zustand; der InfluxDB-Export verwirft Text,
+# in VictoriaMetrics steht dann nur 0. Dieser Template-Sensor liefert die Nummer numerisch.
+# Das Add-on nutzt ihn in »Taktung« zum Erkennen der Abtauungen (6 = Abtaubetrieb);
+# ohne ihn greift eine Ersatzregel (Heizleistung < 0 bei laufendem Verdichter).
+#
+# Gehört auf das HA, auf dem ism7mqtt läuft. Einbinden als Package, z. B.
+# /homeassistant/packages/wolf_cha_betriebsart.yaml, dann HA neu laden.
+# "wolfcha07" ggf. durch das eigene Präfix ersetzen (Add-on-Option entity_prefix).
+#
+# Nummern = Tabelle 7.2.1 "Betriebsart", Wolf CHA-07/10 Betriebsanleitung für die
+# Fachkraft. Unbekannter Text -> -1 (Text steht im Attribut "text").
+# In VictoriaMetrics heißt die Reihe dann sensor.wolf_cha_betriebsart_nr_value
+# (= Add-on-Option betriebsart_entity + "_value").
+
+template:
+  - sensor:
+      - name: "Wolf CHA Betriebsart Nr"
+        unique_id: wolf_cha_betriebsart_nr
+        icon: mdi:heat-pump-outline
+        state_class: measurement
+        availability: >
+          {{ states('sensor.wolfcha07_cha_0x3_270050_betriebsart_heizgeraet')
+             not in ['unknown', 'unavailable', 'none', ''] }}
+        state: >
+          {% set t = states('sensor.wolfcha07_cha_0x3_270050_betriebsart_heizgeraet') | trim %}
+          {% set m = {
+            'ODU Test': 0, 'Test': 1, 'Frost HK': 2, 'Frost WW': 3, 'DFL gering': 4,
+            'Abtaubetrieb': 6, 'Antilegion.': 7, 'WW-Betrieb': 8, 'WW-Nachlauf': 9,
+            'Heizbetrieb': 10, 'HZ-Nachlauf': 11, 'Aktive Kühlung': 12, 'Kaskade': 13,
+            'GLT': 14, 'Standby': 15, 'Nachlauf Kühlen': 17 } %}
+          {% if t in m %}{{ m[t] }}
+          {% elif 'abtau' in t | lower %}6
+          {% else %}-1{% endif %}
+        attributes:
+          text: "{{ states('sensor.wolfcha07_cha_0x3_270050_betriebsart_heizgeraet') }}"

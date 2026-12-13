@@ -1,0 +1,78 @@
+# Wolf CHA Insights — Dashboard (YAML-Modus).
+#
+# Einrichten: Datei nach /homeassistant/wolf_cha_dashboard.yaml kopieren und in der
+# configuration.yaml registrieren (siehe README). Die Seiten liegen unter /local/wolf/
+# und werden vom Add-on geschrieben.
+#
+# ANPASSEN:
+#   * ADDON_SLUG unten (2×) = Slug des installierten Add-ons, z. B. a1b2c3d4_wolf_cha_insights
+#     (Einstellungen → Add-ons → Wolf CHA Insights → in der Adresszeile des Browsers).
+#   * ?v= : HA liefert /local/ mit langem Browser-Cache aus. Nach einem Add-on-Update die
+#     Zahl hochsetzen (z. B. auf die Add-on-Version), sonst zeigt der Browser die alte Seite.
+title: Wolf CHA
+views:
+  - title: Anlagenschema
+    path: anlagenschema
+    icon: mdi:pipe
+    panel: true
+    cards:
+      - type: iframe
+        url: /local/wolf/anlagenschema.html?v=0.2.0
+        aspect_ratio: 59.4%   # SVG 1300 × 772
+
+  - title: Werte
+    path: werte
+    icon: mdi:format-list-bulleted
+    panel: true
+    cards:
+      - type: iframe
+        url: /local/wolf/werte.html?v=0.2.0
+        aspect_ratio: 80%
+
+  - title: Wirkung je Tag
+    path: wirkung-je-tag
+    icon: mdi:chart-scatter-plot
+    panel: true
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: entities
+            entities:
+              - type: button
+                icon: mdi:refresh
+                name: Auswertungen neu erzeugen (sonst stündlich)
+                action_name: Daten aktualisieren
+                tap_action:
+                  action: perform-action
+                  perform_action: hassio.addon_restart
+                  data:
+                    addon: ADDON_SLUG
+                  confirmation:
+                    text: Auswertungen jetzt neu erzeugen? (Add-on-Neustart)
+          - type: iframe
+            url: /local/wolf/wirk_index.html?v=0.2.0
+            aspect_ratio: 100%
+
+  - title: Taktung
+    path: taktung
+    icon: mdi:sine-wave
+    panel: true
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: entities
+            entities:
+              - type: button
+                icon: mdi:refresh
+                name: Auswertungen neu erzeugen (sonst stündlich)
+                action_name: Daten aktualisieren
+                tap_action:
+                  action: perform-action
+                  perform_action: hassio.addon_restart
+                  data:
+                    addon: ADDON_SLUG
+                  confirmation:
+                    text: Auswertungen jetzt neu erzeugen? (Add-on-Neustart)
+          - type: iframe
+            url: /local/wolf/hyst_index.html?v=0.2.0
+            aspect_ratio: 80%

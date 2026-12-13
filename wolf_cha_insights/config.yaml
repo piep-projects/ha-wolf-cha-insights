@@ -1,0 +1,38 @@
+name: "Wolf CHA Insights"
+version: "0.2.0"
+slug: wolf_cha_insights
+description: "Live-Anlagenschema, Werteliste und Auswertungen (Wirkung je Tag, Taktung) für die Wolf CHA aus VictoriaMetrics"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+homeassistant_api: true   # Textzustände (Anlagenkonfiguration, Programmwahl, Betriebsart …)
+map:
+  - homeassistant_config:rw   # schreibt nach /homeassistant/www/wolf
+options:
+  vm_url: "http://victoriametrics.local:8428"
+  entity_prefix: wolfcha07
+  interval_minutes: 60
+  anlagenkonfiguration: "12"
+  konfig12_ab: ""
+  native_zaehler_ab: ""
+  betriebsart_entity: sensor.wolf_cha_betriebsart_nr
+  raeume: []
+  umstellungen: []
+schema:
+  vm_url: url
+  entity_prefix: str
+  interval_minutes: int(5,1440)
+  anlagenkonfiguration: list(11|12)
+  konfig12_ab: str?
+  native_zaehler_ab: str?
+  betriebsart_entity: str?
+  raeume:
+    - name: str
+      ist: str
+      soll: str
+  umstellungen:
+    - zeit: str
+      text: str
