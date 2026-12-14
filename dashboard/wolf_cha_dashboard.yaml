@@ -5,8 +5,9 @@
 # und werden vom Add-on geschrieben.
 #
 # ANPASSEN:
-#   * ADDON_SLUG unten (2×) = Slug des installierten Add-ons, z. B. a1b2c3d4_wolf_cha_insights
-#     (Einstellungen → Add-ons → Wolf CHA Insights → in der Adresszeile des Browsers).
+#   * ADDON_SLUG unten (2×) = Slug des installierten Add-ons: Einstellungen → Add-ons →
+#     Wolf CHA Insights → Info-Seite, „Hostname" mit Unterstrichen statt Bindestrichen
+#     (Hostname 905bee73-wolf-cha-insights → Slug 905bee73_wolf_cha_insights).
 #   * ?v= : HA liefert /local/ mit langem Browser-Cache aus. Nach einem Add-on-Update die
 #     Zahl hochsetzen (z. B. auf die Add-on-Version), sonst zeigt der Browser die alte Seite.
 title: Wolf CHA

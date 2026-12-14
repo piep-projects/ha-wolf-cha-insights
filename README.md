@@ -107,9 +107,17 @@ eine andere Sprache in ism7mqtt, müssen sie dort angepasst werden.
 2. **„Wolf CHA Insights" installieren**, Optionen setzen (siehe unten), starten. Im Protokoll
    steht nach dem Start eine Zeile `Lauf fertig: … Fenster`.
 3. **Dashboard anlegen**: `dashboard/wolf_cha_dashboard.yaml` nach `/homeassistant/`
-   kopieren, darin `ADDON_SLUG` ersetzen (der Slug steht in der Adresszeile des Browsers,
-   wenn man das Add-on öffnet, z. B. `a1b2c3d4_wolf_cha_insights`) und in der
-   `configuration.yaml` registrieren:
+   kopieren, darin `ADDON_SLUG` (2×) durch den Slug des installierten Add-ons ersetzen und
+   in der `configuration.yaml` registrieren.
+
+   **Slug finden**: Einstellungen → Add-ons → „Wolf CHA Insights" anklicken. Auf der
+   Info-Seite steht der *Hostname*, z. B. `905bee73-wolf-cha-insights`. Der Slug ist
+   derselbe Name mit Unterstrichen statt Bindestrichen: `905bee73_wolf_cha_insights`. Der
+   vordere Teil ist eine Kennung des Repositorys, die Home Assistant bei der Installation
+   vergibt, er ist also bei jeder Installation anders. Der Slug wird nur für den Knopf
+   „Daten aktualisieren" gebraucht (Add-on-Neustart); die Seiten laufen auch ohne ihn.
+
+   Registrierung in der `configuration.yaml`:
 
    ```yaml
    lovelace:
