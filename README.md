@@ -124,7 +124,7 @@ eine andere Sprache in ism7mqtt, müssen sie dort angepasst werden.
      dashboards:
        wolf-cha:
          mode: yaml
-         title: Wolf CHA
+         title: Wolf CHA Insights
          icon: mdi:heat-pump
          show_in_sidebar: true
          filename: wolf_cha_dashboard.yaml

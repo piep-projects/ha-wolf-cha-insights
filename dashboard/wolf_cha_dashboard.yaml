@@ -10,7 +10,7 @@
 #     (Hostname 905bee73-wolf-cha-insights → Slug 905bee73_wolf_cha_insights).
 #   * ?v= : HA liefert /local/ mit langem Browser-Cache aus. Nach einem Add-on-Update die
 #     Zahl hochsetzen (z. B. auf die Add-on-Version), sonst zeigt der Browser die alte Seite.
-title: Wolf CHA
+title: Wolf CHA Insights
 views:
   - title: Anlagenschema
     path: anlagenschema
