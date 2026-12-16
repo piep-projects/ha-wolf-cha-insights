@@ -3,7 +3,7 @@
 Laeuft als HA-Add-on (Supervisor-Container). Optionen aus /data/options.json (gelesen in
 config.py). Schreibt alles nach /homeassistant/www/wolf (map: homeassistant_config):
 
-  * beim Start: anlagenschema.html + werte.html (statische Seiten, lesen die Live-JSON)
+  * beim Start: anlagenschema.html + werte.html + einstellungen.html (statische Seiten, lesen die Live-JSON)
   * jede Minute (eigener Thread): anlagenschema_data.json = Live-Werte aus VictoriaMetrics
     (+ Textzustaende ueber die HA-API)
   * alle interval_minutes: Plotly-Seiten »Wirkung je Tag« (wirk_*) und »Taktung« (hyst_*)
@@ -40,7 +40,8 @@ def seiten(target: str = TARGET) -> None:
     """Statische Live-Seiten schreiben (bei jedem Add-on-Start, also auch nach Updates)."""
     os.makedirs(target, exist_ok=True)
     for name, html in (("anlagenschema.html", anlagenschema_html.build()),
-                       ("werte.html", werte_html.build())):
+                       ("werte.html", werte_html.build()),
+                       ("einstellungen.html", werte_html.build_einstellungen())):
         tmp = os.path.join(target, name + ".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(html)

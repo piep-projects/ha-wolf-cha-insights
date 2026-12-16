@@ -1,13 +1,15 @@
-"""Erzeugt werte.html (Dashboard-Seite »Werte«): Werteliste in vier Karten
-(Anlage & Status, Verdichter, Verbrauch & Energie, Temperaturen) samt Regler-Einstellungen.
+"""Erzeugt werte.html und einstellungen.html (Dashboard-Seiten »Werte« und »Einstellungen«).
 
-Datenquelle wie das Schema: anlagenschema_data.json (Add-on schema_live.py, jede
-Minute aus VM bzw. Textwerte aus der HA-API), Seite laedt alle 30 s nach.
-Einstellungen stehen dort, wo sie wirken, und sind markiert (lila Rand, ⚙,
-„seit“ = letzte echte Aenderung). Messwerte: Tooltip = letzte Meldung.
+»Werte«: alle Mess- und Statuswerte in vier Karten (Anlage & Status, Verdichter,
+Verbrauch & Energie, Temperaturen). »Einstellungen«: die Regler-Einstellungen nach
+Wirkungsbereich, mit „seit“ = letzte echte Aenderung. Beide als Tabelle
+ID · WPnnn · Funktion · Parameter · Wert.
 
-Aufruf:  python3 werte_html.py [ziel.html]   (im Add-on: run.py beim Start)
-Ziel:    /homeassistant/www/wolf/werte.html
+Datenquelle: anlagenschema_data.json (schema_live.py, jede Minute aus VictoriaMetrics bzw.
+Textwerte aus der HA-API), die Seiten laden alle 30 s nach.
+
+Aufruf:  python3 werte_html.py [zielordner]   (im Add-on: run.py beim Start)
+Ziel:    /homeassistant/www/wolf/{werte,einstellungen}.html
 """
 from __future__ import annotations
 
@@ -128,56 +130,131 @@ OBEN = ["Anlage & Status", "Verdichter", "Verbrauch & Energie"]
 UNTEN = ["Temperaturen"]
 
 
-def _kopf(k: str) -> str:
-    teile = k.split(" ", 1)
-    if teile[0].isdigit():
-        rest = teile[1] if len(teile) > 1 else ""
-        wp = ""
-        if rest.startswith(("WP", "A0")) and rest.split(" ", 1)[0][2:].isdigit():
-            wp, _, rest = rest.partition(" ")
-            wp = f' <span class="wp">{html.escape(wp)}</span>'
-        rest = f" {html.escape(rest)}" if rest else ""
-        return f'<span class="id">{teile[0]}</span>{wp}{rest}'
-    return html.escape(k)
+# Zwei Seiten: »Werte« (Messwerte/Zustaende) und »Einstellungen« (Regler-Parameter, art "e").
+# Beide als Tabelle mit gleichen Spalten ID · WPnnn · Funktion · Parameter · Wert [· seit];
+# Strom/Waerme/Arbeitszahl als Matrix Tag/Monat/Jahr/Vorjahr, IDs vorn mit Komma.
+GRUPPE = {"Anlage & Status": "Allgemein", "Verbrauch & Energie": "E-Heizung"}
+GRUPPEN = ["Allgemein", "Außen", "WP-Kreis", "Mischerkreis FBH", "Warmwasser", "Verdichter", "E-Heizung"]
+MATRIX = ("Strom (kWh)", "Wärme (kWh)", "Arbeitszahl")
+SPALTEN = ("Tag", "Monat", "Jahr", "Vorjahr")
+COLGROUP = ('<colgroup><col style="width:56px"><col style="width:46px"><col style="width:190px">'
+            '<col style="width:170px"><col style="width:110px"><col></colgroup>')
 
 
-def _zelle(m: dict) -> str:
+def _teile(kopf: str) -> tuple[str, str, str]:
+    """"270076 WP011 Hysterese" -> ("270076", "WP011", "Hysterese")."""
+    t = kopf.split(" ", 1)
+    if not t[0].isdigit():
+        return "", "", kopf
+    rest = t[1] if len(t) > 1 else ""
+    wp = ""
+    if rest.startswith(("WP", "A0")) and rest.split(" ", 1)[0][2:].isdigit():
+        wp, _, rest = rest.partition(" ")
+    return t[0], wp, rest
+
+
+def _wert(m: dict) -> str:
     f = m["f"]
     fj = html.escape(json.dumps(f if isinstance(f, str) else list(f)))
-    cls = "z e" if m["art"] == "e" else "z"
-    gear = '<span class="gear" title="Einstellung">⚙</span>' if m["art"] == "e" else ""
-    seit = ' <span class="seit" data-seit="1"></span>' if m["art"] == "e" else ""
-    # einzeilig: "⚙ 360006 Sparfaktor: 10 seit 21.06.26"
-    return (f'<span class="{cls}"><span class="kopf">{gear}{_kopf(m["kopf"])}:</span> '
-            f'<span class="wert" data-k="{m["k"]}" data-f="{fj}" data-art="{m["art"]}">–</span>{seit}</span>')
+    return f'<span class="wert" data-k="{m["k"]}" data-f="{fj}" data-art="{m["art"]}">–</span>'
+
+
+def _zeile(name: str, m: dict) -> str:
+    i, wp, txt = _teile(m["kopf"])
+    seit = '<span data-seit="1"></span>' if m["art"] == "e" else ""
+    return (f'<tr class="zr"><td class="tid">{i}</td><td class="twp">{wp}</td>'
+            f'<td class="fkt">{html.escape(name)}</td><td class="par">{html.escape(txt)}</td>'
+            f'<td class="wz">{_wert(m)}</td><td class="seit">{seit}</td></tr>')
+
+
+def _gruppe(titel: str) -> str:
+    return f'<tr class="gr"><td colspan="6"><span>{html.escape(titel)}</span></td></tr>'
+
+
+def _matrix(zeilen: list) -> str:
+    """Strom/Waerme/Arbeitszahl: IDs vorn (Komma), je Zelle "Tag  9"."""
+    z = []
+    for name, ms in zeilen:
+        je = {_teile(m["kopf"])[2]: m for m in ms}
+        ids = ", ".join(i for i in (_teile(m["kopf"])[0] for m in ms) if i)
+        zellen = "".join(f'<td class="mz"><span class="sp">{s}</span>{_wert(je[s])}</td>' if s in je
+                         else "<td></td>" for s in SPALTEN)
+        z.append(f'<tr class="zr"><td class="mid">{ids}</td><td class="fkt">{html.escape(name)}</td>'
+                 f'{zellen}</tr>')
+    cg = ('<colgroup><col style="width:102px"><col style="width:190px">'
+          + '<col style="width:150px">' * len(SPALTEN) + '<col></colgroup>')
+    return f'<tr class="mx"><td colspan="6"><table class="mtx">{cg}{"".join(z)}</table></td></tr>'
+
+
+def _karte(titel: str, zeilen: list[str]) -> str:
+    return (f'<section class="karte"><h2>{html.escape(titel)}</h2>'
+            f'<table class="tab">{COLGROUP}{"".join(zeilen)}</table></section>')
+
+
+def werte_karten() -> str:
+    karten = {}
+    for titel, _farbe, abschnitte in KARTEN:
+        z: list[str] = []
+        for ab, zeilen in abschnitte:
+            rows: list[str] = []
+            mx = [(n, ms) for n, ms in zeilen if n in MATRIX]
+            for name, ms in zeilen:
+                if name in MATRIX:
+                    if name == mx[0][0]:
+                        rows.append(_matrix(mx))
+                    continue
+                rows += [_zeile(name, m) for m in ms if m["art"] != "e"]
+            if rows and ab:
+                z.append(_gruppe(ab))
+            z += rows
+        karten[titel] = _karte(titel, z)
+    return "".join(karten[t] for t in OBEN + UNTEN)
+
+
+def einstellungen() -> list[tuple[str, list[tuple[str, dict]]]]:
+    """Einstellungen (art "e") nach Wirkungsbereich gruppiert."""
+    grp: dict[str, list[tuple[str, dict]]] = {}
+    for titel, _farbe, abschnitte in KARTEN:
+        for ab, zeilen in abschnitte:
+            g = (ab or GRUPPE.get(titel, titel)).split(" (")[0]
+            for name, ms in zeilen:
+                grp.setdefault(g, []).extend((name, m) for m in ms if m["art"] == "e")
+    return [(g, grp[g]) for g in GRUPPEN if grp.get(g)]
+
+
+def einstellungen_karte() -> str:
+    z: list[str] = []
+    for g, eintr in einstellungen():
+        z.append(_gruppe(g))
+        z += [_zeile(name, m) for name, m in eintr]
+    return _karte("Einstellungen", z)
 
 
 def keys() -> set[str]:
     return {m["k"] for _, _, abschn in KARTEN for _, zeilen in abschn for _, ms in zeilen for m in ms}
 
 
+def _seite(titel: str, legende: list[str], inhalt: str) -> str:
+    leg = "".join(f'<span class="lm">{s}</span>' for s in legende)
+    return (HTML_KOPF.replace("<title>Wolf CHA-07 Werte</title>", f"<title>Wolf CHA-07 {titel}</title>")
+            + f'<header><h1>Wolf CHA-07 · {titel} <span id="stand"></span></h1>'
+            f'<div class="leg">{leg}</div></header><main>{inhalt}</main><script>{JS}</script></body></html>\n')
+
+
+LEG_ID = ['<span class="tid">270006</span> ID', '<span class="twp">WP010</span> Parameter am Wolf-Display']
+LEG_LEER = '– = kein Wert'
+
+
 def build() -> str:
-    karten = []
-    for titel, _farbe, abschnitte in KARTEN:   # Farbe derzeit ungenutzt (neutral)
-        body = []
-        for ab, zeilen in abschnitte:
-            if ab:
-                body.append(f'<div class="ab">{html.escape(ab)}</div>')
-            for name, ms in zeilen:
-                alle_e = all(m["art"] == "e" for m in ms)
-                body.append(f'<div class="zeile{" einst" if alle_e else ""}"><div class="name">'
-                            f'{html.escape(name)}</div><div class="werte">'
-                            + "".join(_zelle(m) for m in ms) + "</div></div>")
-        karten.append(f'<section class="karte"><h2>{html.escape(titel)}</h2>'
-                      + "".join(body) + "</section>")
-    k = dict(zip([t for t, _, _ in KARTEN], karten))
-    return (HTML_KOPF + '<header><h1>Wolf CHA-07 · Werte <span id="stand"></span></h1>'
-            '<div class="leg"><span class="lm"><span class="id">270006</span> ID</span>'
-            '<span class="lm"><span class="wp">WP010</span> Parameter am Wolf-Display</span>'
-            '<span class="lm"><span class="lwert">31,5 °C</span> Messwert (Tooltip: letzte Meldung)</span>'
-            '<span class="lm"><span class="lein">⚙ 8 K</span> Einstellung, „seit“ = letzte Änderung</span>'
-            '<span class="lm">– = kein Wert</span></div></header>'
-            '<main>' + "".join(k[t] for t in OBEN + UNTEN) + '</main><script>' + JS + '</script></body></html>\n')
+    """Seite »Werte« (werte.html)."""
+    return _seite("Werte", LEG_ID + ['<span class="lwert">31,5 °C</span> Messwert (Tooltip: letzte Meldung)',
+                                     LEG_LEER], werte_karten())
+
+
+def build_einstellungen() -> str:
+    """Seite »Einstellungen« (einstellungen.html)."""
+    return _seite("Einstellungen", LEG_ID + ['„seit“ = letzte Änderung (Tooltip: Zeitpunkt)', LEG_LEER],
+                  einstellungen_karte())
 
 
 HTML_KOPF = """<!DOCTYPE html>
@@ -193,30 +270,31 @@ h1{font-size:16px;margin:0 0 6px}
 #stand.alt{color:#b45309}
 .leg{display:flex;flex-wrap:wrap;gap:4px 18px;color:#555;font-size:11px}
 .lwert{color:#0f766e;font-weight:700}
-.lein{color:#5b21b6;font-weight:700}
 main{display:flex;flex-direction:column;gap:10px;padding:6px 16px 16px}
-.karte{background:#fff;border-radius:8px;border:1px solid #e5e7eb;padding:2px 12px 6px}
+.karte{background:#fff;border-radius:8px;border:1px solid #e5e7eb;padding:2px 12px 6px;overflow-x:auto}
 h2{font-size:14px;margin:6px 0 2px;color:#111}
-.ab{margin:8px 0 0;padding:1px 0 1px 8px;border-left:3px solid #d1d5db;font-weight:700;
-  font-size:12px;color:#444;background:#f3f4f6}
-.zeile{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px solid #f0f1f3}
-.zeile:last-child{border-bottom:0}
-.name{flex:0 0 190px;font-weight:700;color:#222}
-.werte{flex:1;display:flex;flex-wrap:wrap;gap:2px 18px}
-.z{display:inline-flex;flex-wrap:wrap;column-gap:4px;align-items:baseline}
-.z>span{white-space:nowrap}
-.kopf{color:#222}
-.id{color:#5b21b6;font-weight:700}
-.wp{color:#5b21b6}
-.gear{color:#7c3aed;margin-right:2px}
-.wert{font-weight:700;color:#0f766e}
-.z.e .wert{color:#5b21b6}
+.tid,.twp{color:#6b7280;font-weight:400;font-size:11px}
+.wert{color:#0f766e;font-weight:700}
 .wert.ein{color:#15803d}
 .wert.aus{color:#9ca3af}
 .wert.leer{color:#bbb;font-weight:400}
-.seit{color:#222;font-size:11px}
-@media (max-width:560px){main{padding:6px}.name{flex-basis:100%}
-  .zeile{flex-wrap:wrap}}
+table.tab{border-collapse:collapse;width:100%;min-width:600px;margin:2px 0 4px;table-layout:fixed}
+table.tab td{padding:3px 10px 3px 0;border-bottom:1px solid #f0f1f3;vertical-align:baseline;white-space:nowrap}
+table.tab tr.gr td{padding:8px 0 2px;border-bottom:0}
+table.tab tr.gr span{display:block;padding:1px 0 1px 8px;border-left:3px solid #d1d5db;font-weight:700;
+  font-size:12px;color:#444;background:#f3f4f6}
+table.tab td.tid{text-align:right}
+table.tab td.fkt{color:#555}
+table.tab td.wz{text-align:right}
+table.tab td.seit{color:#555;font-size:11px;padding-left:8px}
+table.tab tr.mx>td{padding:0;border-bottom:0}
+table.mtx{border-collapse:collapse;width:100%;table-layout:fixed}
+table.mtx td{padding:3px 0;border-bottom:1px solid #f0f1f3;white-space:nowrap;vertical-align:baseline}
+table.mtx td.fkt{color:#555}
+table.mtx td.mid{color:#6b7280;font-size:11px;white-space:normal;padding-left:10px;padding-right:6px}
+table.mtx td.mz{padding-right:10px}
+table.mtx td.mz .sp{margin-right:8px}
+table.mtx td.mz .wert{display:inline-block;min-width:50px;text-align:right}
 </style></head><body>
 """
 
@@ -241,7 +319,7 @@ async function load() {
       if (art === 'a') v = abg[k];
       else if (w[k]) { v = w[k].v; t = w[k].t; }
       el.className = 'wert';
-      const seit = el.parentElement.querySelector('[data-seit]');
+      const seit = el.closest('tr').querySelector('[data-seit]');
       if (v === null || v === undefined) {
         el.textContent = '–'; el.classList.add('leer');
         el.title = art === 'h' ? 'Textwert aus der HA-API: Entität nicht gefunden' : 'kein Wert';
@@ -254,7 +332,7 @@ async function load() {
       const vor = !!(w[k] && w[k].t_vor);   // keine Aenderung seit Datenbeginn in VM
       el.title = t ? (vor ? 'unverändert seit Datenbeginn in VM ' : art === 'e' ? 'letzte Änderung ' : 'letzte Meldung ') + zeit(t)
                    : (art === 'a' ? 'berechnet' : '');
-      if (seit) seit.textContent = t ? 'seit ' + kurz(t) : '';   // Tooltip sagt, ob unveraendert seit Datenbeginn
+      if (seit) { seit.textContent = t ? 'seit ' + kurz(t) : ''; seit.title = el.title; }
     });
     const alt = Date.now() / 1000 - d.stand_epoch > STALE_S;
     st.textContent = '· Stand ' + zeit(d.stand_epoch) + (alt ? ' (veraltet!)' : '') + ' · Auto-Update: minütlich';
@@ -269,8 +347,9 @@ setInterval(load, 30000);
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "_test", "werte", "werte.html")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(build())
-    print("geschrieben:", out)
+    ziel = sys.argv[1] if len(sys.argv) > 1 else HERE
+    os.makedirs(ziel, exist_ok=True)
+    for name, inhalt in (("werte.html", build()), ("einstellungen.html", build_einstellungen())):
+        with open(os.path.join(ziel, name), "w", encoding="utf-8") as f:
+            f.write(inhalt)
+        print("geschrieben:", os.path.join(ziel, name))

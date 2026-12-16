@@ -1,12 +1,13 @@
 # Wolf CHA Insights
 
 Home-Assistant-Add-on für die Luft/Wasser-Wärmepumpe **Wolf CHA**. Es liest die Werte der
-Anlage aus VictoriaMetrics und legt vier Dashboard-Seiten an:
+Anlage aus VictoriaMetrics und legt fünf Dashboard-Seiten an:
 
 | Seite | Inhalt | Aktualisierung |
 |---|---|---|
 | **Anlagenschema** | Hydraulikschema mit Live-Werten, Fließbewegung je Kreis, Skala für die Sammlertemperatur zwischen Ein- und Ausschaltpunkt (Zeiger rot = Verdichter läuft, blau = aus) | jede Minute |
-| **Werte** | alle Mess- und Statuswerte samt Regler-Einstellungen (⚙, mit „seit" = letzte Änderung), nach Anlage, Verdichter, Verbrauch und Temperaturen geordnet | jede Minute |
+| **Werte** | alle Mess- und Statuswerte als Tabelle, nach Anlage, Verdichter, Verbrauch und Temperaturen geordnet | jede Minute |
+| **Einstellungen** | alle Regler-Einstellungen nach Wirkungsbereich, mit „seit" = letzte Änderung | jede Minute |
 | **Wirkung je Tag** | Tagesarbeitszahl über Außentemperatur, je Einstellungsphase eingefärbt, dazu Starts je Tag und Tagestabelle (Woche/Monat/Jahr) | stündlich |
 | **Taktung** | Schalthysterese Warmwasser und Heizbetrieb: Temperaturverlauf, Verdichterläufe, Ein-/Ausschaltlinien aus den Regler-Einstellungen, Abtauungen (Tag/Woche) | stündlich |
 
@@ -192,7 +193,7 @@ wolf_cha_insights/           das Add-on
     vm_client.py             MetricsQL-Abfragen (nur lesend)
     schema_live.py           Live-Werte → anlagenschema_data.json (jede Minute)
     anlagenschema_html.py    erzeugt anlagenschema.html aus anlagenschema.svg
-    werte_html.py            erzeugt werte.html
+    werte_html.py            erzeugt werte.html und einstellungen.html
     wirkung_tag.py           Report »Wirkung je Tag«
     hysterese.py             Report »Taktung«
     neue_auswertung.py, takt_rekonstruktion.py, bundle.py   gemeinsame Bausteine
