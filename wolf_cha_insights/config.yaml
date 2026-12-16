@@ -1,5 +1,5 @@
 name: "Wolf CHA Insights"
-version: "0.3.0"
+version: "0.3.1"
 slug: wolf_cha_insights
 url: "https://github.com/piep-projects/ha-wolf-cha-insights"
 description: "Live-Anlagenschema, Werteliste und Auswertungen (Wirkung je Tag, Taktung) für die Wolf CHA aus VictoriaMetrics"

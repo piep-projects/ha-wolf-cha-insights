@@ -66,7 +66,12 @@ async function load() {
       let v = null, t = null;
       if (ABG.has(k)) { v = abg[k]; }
       else { const w = d.werte[k]; if (w) { v = w.v; t = w.t; } }
-      if (v === null || v === undefined) { el.textContent = '–'; continue; }
+      // Farben wie Seite »Werte«: Wert petrol, Ein gruen, Aus grau, kein Wert hellgrau
+      if (el.dataset.f0 === undefined) el.dataset.f0 = el.getAttribute('fill') || '';
+      const f0 = el.dataset.f0;
+      const farbe = c => { if (c) el.setAttribute('fill', c); else if (f0) el.setAttribute('fill', f0); else el.removeAttribute('fill'); };
+      if (v === null || v === undefined) { el.textContent = '–'; farbe('#bbbbbb'); continue; }
+      farbe(f === 'bin' ? (v >= 1 ? '#15803d' : '#9ca3af') : null);
       if (f === 'bin') el.textContent = v >= 1 ? 'Ein' : 'Aus';
       else if (f === 'ver') el.textContent = String(v);   // Firmware: 1.7, nicht 1,7
       else if (f === 'str') el.textContent = v;

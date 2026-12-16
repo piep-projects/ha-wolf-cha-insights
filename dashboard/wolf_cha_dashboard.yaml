@@ -18,7 +18,7 @@ views:
     panel: true
     cards:
       - type: iframe
-        url: /local/wolf/anlagenschema.html?v=0.3.0
+        url: /local/wolf/anlagenschema.html?v=0.3.1
         aspect_ratio: 59.4%   # SVG 1300 × 772
 
   - title: Werte
@@ -27,7 +27,7 @@ views:
     panel: true
     cards:
       - type: iframe
-        url: /local/wolf/werte.html?v=0.3.0
+        url: /local/wolf/werte.html?v=0.3.1
         aspect_ratio: 110%
 
   - title: Einstellungen
@@ -36,7 +36,7 @@ views:
     panel: true
     cards:
       - type: iframe
-        url: /local/wolf/einstellungen.html?v=0.3.0
+        url: /local/wolf/einstellungen.html?v=0.3.1
         aspect_ratio: 62%
 
   - title: Wirkung je Tag
@@ -60,7 +60,7 @@ views:
                   confirmation:
                     text: Auswertungen jetzt neu erzeugen? (Add-on-Neustart)
           - type: iframe
-            url: /local/wolf/wirk_index.html?v=0.3.0
+            url: /local/wolf/wirk_index.html?v=0.3.1
             aspect_ratio: 100%
 
   - title: Taktung
@@ -84,5 +84,5 @@ views:
                   confirmation:
                     text: Auswertungen jetzt neu erzeugen? (Add-on-Neustart)
           - type: iframe
-            url: /local/wolf/hyst_index.html?v=0.3.0
+            url: /local/wolf/hyst_index.html?v=0.3.1
             aspect_ratio: 80%
